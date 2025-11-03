@@ -279,7 +279,7 @@ const MESSAGES = {
     importantWarning: 'Advertencia Importante',
     warningFromStep3: 'NO haga clic en la extensión desde el paso 3 en adelante',
     warningLine1: '• Continuar abriendo la extensión cuando se cierre el formulario',
-    warningLine2: '• Preste atención a los resaltados en pantalla',
+    warningLine2: '• Prestar atención a los resaltados en pantalla',
     warningLine3: '• 5 segundos de espera entre cada paso',
     allScreenshotsSaved: 'Todas las capturas de pantalla guardadas en chrome.storage',
     screenshotSaved: 'Captura de pantalla guardada'
@@ -629,7 +629,6 @@ const WORKFLOW_STEPS = [
     isSummary: true
   }
 ]
-
 /* ========== WORKFLOW 2: Threat Policies - Anti-Spam ========== */
 const THREAT_POLICIES_STEPS = [
   {
@@ -1016,7 +1015,6 @@ const SAFE_LINKS_STEPS = [
     isSummary: true
   }
 ]
-
 /* ========== WORKFLOW 4: Spam Filter Bypass ========== */
 const SPAM_FILTER_BYPASS_STEPS = [
   {
@@ -1237,7 +1235,7 @@ const SPAM_FILTER_BYPASS_STEPS = [
     title: 'Do The Following',
     description: '10) "Do the following" dropdown\'ını açın.',
     target: {
-      selector: 'span#Dropdown327-option',
+      selector: 'span#Dropdown327-option.ms-Dropdown-title',
       textMatch: /Select one/i,
       fallback: [
         'span[id*="Dropdown327"].ms-Dropdown-title',
@@ -1568,7 +1566,6 @@ const SPAM_FILTER_BYPASS_STEPS = [
     isSummary: true
   }
 ]
-
 /* ========== WORKFLOW 5: ATP Link Bypass (SkipSafeLinksProcessing) ========== */
 const ATP_LINK_BYPASS_STEPS = [
   {
@@ -1739,7 +1736,7 @@ const ATP_LINK_BYPASS_STEPS = [
     id: 8,
     name: 'atplink_step8_ip_addresses',
     title: 'IP Adresleri',
-    description: '7) IP adreslerini girin ve save butonuna tıklayınız. (149.72.161.59, 149.72.42.201, 149.72.154.87). Üç IP adresinin de seçilmesi gerekiyor.',
+    description: '7) IP adreslerini girin ve Save butonuna tıklayın. (149.72.161.59, 149.72.42.201, 149.72.154.87).',
     target: {
       selector: 'input[data-automation-id="SenderIpRanges_Input"]',
       fallback: [
@@ -1750,17 +1747,11 @@ const ATP_LINK_BYPASS_STEPS = [
         'textarea'
       ]
     },
-    tooltip: 'IP adreslerini girin (Üç IP adresini de seçmeniz gerekiyor: 149.72.161.59, 149.72.42.201, 149.72.154.87)',
+    tooltip: 'IP adreslerini girin ve Save butonuna tıklayın',
     autoClick: false,
     autoAdvance: false,
     autoAdvanceDelay: 5000,
-    validation: function() {
-      // KeepnetAssistant instance'ına erişim için
-      if (window.__KEEPNET_ASSISTANT__) {
-        return window.__KEEPNET_ASSISTANT__.validateThreeIPsSelected()
-      }
-      return false
-    },
+    validation: () => true,
     realTimeValidation: true,
     realTimeValidationInterval: 1000,
     criticalStep: true,
@@ -1987,7 +1978,6 @@ const ATP_LINK_BYPASS_STEPS = [
   }
   
 ]
-
 /* ========== WORKFLOW 6: ATP Attachment Bypass (SkipSafeAttachmentProcessing) ========== */
 const ATP_ATTACHMENT_BYPASS_STEPS = [
   {
@@ -2581,7 +2571,6 @@ const AnimationUtils = {
     }
   }
 }
-
 /* ========== UTILITY FUNCTIONS ========== */
 const Utils = {
   async sleep(ms) {
@@ -3220,7 +3209,6 @@ class FloatingPanel {
       // Panel içi alt katman kapanışları burada yönetilebilir
     }, false)
   }
-  
   logPopupClosureReason(reason, workflowName, additionalInfo = {}) {
     const timestamp = new Date().toISOString()
     const logData = {
@@ -3508,6 +3496,8 @@ class KeepnetAssistant {
     this.ipWaitInterval = null // IP seçim adımları için bekleme timer'ı
     this.step9TimerInterval = null // Step 9 için özel timer
     this.step20TimerInterval = null // Step 20 için özel timer
+    this.wf5Step8TimerInterval = null // WF5 Step 8 (id:8) için özel timer
+    this.wf5Step9TimerInterval = null // WF5 Step 9 (id:9) için özel timer
     this.wf6Step9TimerInterval = null // WF6 Step 9 (id:8) için özel timer
     this.wf6Step14TimerInterval = null // WF6 Step 14 (id:14) için özel timer
     this.currentWorkflow = WORKFLOW_STEPS  // Aktif workflow
@@ -3691,7 +3681,6 @@ class KeepnetAssistant {
       } catch (_) {}
     }, true)
   }
-  
   setupGlobalFunctions() {
     const assistant = this
     
@@ -3955,6 +3944,24 @@ class KeepnetAssistant {
             return
           }
           
+          // Workflow 4 Step 20 - Timer aktifse buton devre dışı
+          if (this.workflowName === 'WORKFLOW_4' && this.currentStep === 20 && this._workflow4Step20Seconds > 0) {
+            console.log(`[Keepnet] Next button blocked - Workflow 4 Step 20 timer active (${this._workflow4Step20Seconds}s remaining)`)
+            return
+          }
+          
+          // Workflow 5 Step 8 - Timer aktifse buton devre dışı
+          if (this.workflowName === 'WORKFLOW_5' && this.currentStep === 8 && this._workflow5Step8Seconds > 0) {
+            console.log(`[Keepnet] Next button blocked - Workflow 5 Step 8 timer active (${this._workflow5Step8Seconds}s remaining)`)
+            return
+          }
+        
+        // Workflow 5 Step 9 - Timer aktifse buton devre dışı
+        if (this.workflowName === 'WORKFLOW_5' && this.currentStep === 9 && this._workflow5Step9Seconds > 0) {
+          console.log(`[Keepnet] Next button blocked - Workflow 5 Step 9 timer active (${this._workflow5Step9Seconds}s remaining)`)
+          return
+        }
+          
           // Workflow 6 timer adımları - buton kilidi
           if (this.workflowName === 'WORKFLOW_6') {
             if (this._workflow6Step9Seconds > 0 || this._workflow6Step14Seconds > 0) {
@@ -4060,7 +4067,6 @@ class KeepnetAssistant {
       console.log("[Keepnet] Button handlers attached")
     }, 100)
   }
-  
   async executeStep(stepNum, customSteps = null) {
     try {
       console.log(`[Keepnet] 📍 executeStep called: step=${stepNum}, workflow=${this.workflowName}`)
@@ -4070,6 +4076,159 @@ class KeepnetAssistant {
         console.log('[Keepnet] Clearing previous auto-advance timer')
         clearTimeout(autoAdvanceTimer)
         autoAdvanceTimer = null
+      }
+
+      // Workflow 5, Step 8 (id:8 IP adresleri) için 2 dakika timer
+      // Hem stepNum === 8 hem de step.id === 8 kontrolü yap - her durumda çalışsın
+      if (this.workflowName === 'WORKFLOW_5' && (stepNum === 8 || step.id === 8) && (step.name === 'atplink_step8_ip_addresses' || this._forceStartWF5Step8Timer)) {
+        console.log(`[Keepnet] ✅ WORKFLOW_5 Step 8 - 2 DAKIKA TIMER BAŞLATIYORUM (stepNum=${stepNum}, step.id=${step.id}, step.name=${step.name})`)
+        
+        // Önceki timer varsa durdur (Step 8 için)
+        if (this.wf5Step8TimerInterval) {
+          clearInterval(this.wf5Step8TimerInterval)
+          this.wf5Step8TimerInterval = null
+        }
+        
+        // Continue butonunu devre dışı bırak
+        setTimeout(() => {
+          const btn = document.getElementById('keepnet-next-btn')
+          if (btn) {
+            btn.disabled = true
+            btn.style.opacity = '0.5'
+            btn.style.cursor = 'not-allowed'
+          }
+        }, 100)
+        
+        // Timer değişkenleri - closure sorununu çözmek için this'e ekle
+        this._workflow5Step8Seconds = 120 // 2 dakika
+        this._wf5Step8Ticking = true
+        
+        // Sayaç güncelle
+        setTimeout(() => {
+          const display = document.getElementById('keepnet-timer-display')
+          if (display) display.textContent = '2:00'
+        }, 100)
+        
+        // Timer başlat
+        const self = this
+        this.wf5Step8TimerInterval = setInterval(function() {
+          // Yalnızca doğru adımdayken çalış
+          if (self.workflowName !== 'WORKFLOW_5' || self.currentStep !== 8) {
+            clearInterval(self.wf5Step8TimerInterval)
+            self.wf5Step8TimerInterval = null
+            self._wf5Step8Ticking = false
+            return
+          }
+          
+          // Süreyi azalt ve alt sınıra sabitle
+          self._workflow5Step8Seconds = Math.max(0, (self._workflow5Step8Seconds ?? 0) - 1)
+          const min = Math.floor(self._workflow5Step8Seconds / 60)
+          const sec = self._workflow5Step8Seconds % 60
+          const timeStr = `${min}:${sec.toString().padStart(2, '0')}`
+          
+          // Sayaç DOM'unu güncelle
+          const display = document.getElementById('keepnet-timer-display')
+          if (display) display.textContent = timeStr
+          
+          // Bitti mi? (sadece bir kez çalış)
+          if (self._workflow5Step8Seconds <= 0 && self._wf5Step8Ticking) {
+            self._wf5Step8Ticking = false
+            clearInterval(self.wf5Step8TimerInterval)
+            self.wf5Step8TimerInterval = null
+            
+            // Buton aktif
+            const btn = document.getElementById('keepnet-next-btn')
+            if (btn) {
+              btn.disabled = false
+              btn.style.opacity = '1'
+              btn.style.cursor = 'pointer'
+            }
+            
+            // Son mesaj ve geçiş
+            const timerDiv = document.getElementById('keepnet-ip-timer-countdown')
+            if (timerDiv) {
+              timerDiv.innerHTML = `
+                <div style="font-size: 14px; font-weight: 600; color: #10b981; margin-bottom: 8px;">
+                  ✅ Süre Doldu
+                </div>
+                <div style="font-size: 16px; color: #E2E8F0;">
+                  Bir sonraki adıma geçiliyor...
+                </div>
+              `
+            }
+            setTimeout(() => {
+              // Eğer buton varsa onu tıkla; yoksa nextStep çağır
+              const b = document.getElementById('keepnet-next-btn')
+              if (b && !b.disabled) { try { b.click() } catch(_) { self.nextStep() } }
+              else { self.nextStep() }
+            }, 800)
+          }
+        }, 1000)
+        
+        // Flag'i temizle
+        this._forceStartWF5Step8Timer = false
+        
+        console.log(`[Keepnet] Step 8 Timer başlatıldı - ID: ${this.wf5Step8TimerInterval}`)
+      }
+
+      // Workflow 5, Step 9 için 2 dakika timer (Do The Following dropdown)
+      // Hem stepNum === 9 hem de step.id === 9 kontrolü yap - her durumda çalışsın
+      if (this.workflowName === 'WORKFLOW_5' && (stepNum === 9 || step.id === 9) && (step.name === 'spambypass_step10_do_following_dropdown')) {
+        console.log(`[Keepnet] ✅ WORKFLOW_5 Step 9 - 2 DAKIKA TIMER BAŞLATIYORUM (stepNum=${stepNum}, step.id=${step.id}, step.name=${step.name})`)
+        
+        // Önceki timer varsa durdur (Step 9 için)
+        if (this.wf5Step9TimerInterval) {
+          clearInterval(this.wf5Step9TimerInterval)
+          this.wf5Step9TimerInterval = null
+        }
+        // WF5 Step 8 timer'ı devam ediyorsa durdur - aynı UI id'lerini kullanıyor olabilir
+        if (this.wf5Step8TimerInterval) {
+          console.log('[Keepnet] WF5 Step 8 timer temizleniyor (Step 9 başlıyor)')
+          clearInterval(this.wf5Step8TimerInterval)
+          this.wf5Step8TimerInterval = null
+          this._workflow5Step8Seconds = 0
+        }
+        
+        // Continue butonunu devre dışı bırak
+        setTimeout(() => {
+          const btn = document.getElementById('keepnet-next-btn')
+          if (btn) {
+            btn.disabled = true
+            btn.style.opacity = '0.5'
+            btn.style.cursor = 'not-allowed'
+          }
+        }, 100)
+        
+        // Timer değişkeni
+        this._workflow5Step9Seconds = 120
+        
+        // Sayaç başlangıcı
+        setTimeout(() => {
+          const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = '2:00'
+        }, 100)
+        
+        // Timer başlat
+        const self = this
+        this.wf5Step9TimerInterval = setInterval(function(){
+          self._workflow5Step9Seconds--
+          const m = Math.floor(self._workflow5Step9Seconds/60)
+          const s = self._workflow5Step9Seconds%60
+          const t = `${m}:${s.toString().padStart(2,'0')}`
+          const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = t
+          if (self._workflow5Step9Seconds<=0){
+            clearInterval(self.wf5Step9TimerInterval); self.wf5Step9TimerInterval=null; self._workflow5Step9Seconds=0
+            // Butonu aktif et ve gerekirse programatik tıkla
+            const btn = document.getElementById('keepnet-next-btn')
+            if (btn){
+              btn.disabled=false; btn.style.opacity='1'; btn.style.cursor='pointer'
+              // Kısa gecikme ile programatik tıkla (UI isterse)
+              setTimeout(()=>{ try { btn.click() } catch(_) { self.nextStep() } }, 200)
+            } else {
+              setTimeout(()=>{ self.nextStep() }, 300)
+            }
+            const box = document.getElementById('keepnet-ip-timer-countdown'); if (box){ box.innerHTML = '<div style="font-size:14px;font-weight:600;color:#10b981;margin-bottom:8px;">✅ Süre Doldu</div><div style="font-size:16px;color:#E2E8F0;">Bir sonraki adıma geçiliyor...</div>' }
+          }
+        },1000)
       }
 
       // Her yeni adım başında Continue butonunu varsayılan hale getir (timer adımlarında tekrar devre dışı bırakılacak)
@@ -4088,6 +4247,20 @@ class KeepnetAssistant {
         console.log(`[Keepnet] 🎯 WORKFLOW_4 Step 9 detected (stepNum=${stepNum}) - will start timer`)
         // Timer'ı hemen burada başlat - her durumda çalışsın
         this._forceStartIPTimer = true
+      }
+      
+      // ÖNCE: Workflow 4, 20. adım için timer kontrolü - her durumda başlat
+      if (this.workflowName === 'WORKFLOW_4' && stepNum === 20) {
+        console.log(`[Keepnet] 🎯 WORKFLOW_4 Step 20 detected (stepNum=${stepNum}) - will start timer`)
+        // Timer'ı hemen burada başlat - her durumda çalışsın
+        this._forceStartStep20Timer = true
+      }
+      
+      // ÖNCE: Workflow 5, 8. adım için timer kontrolü - her durumda başlat
+      if (this.workflowName === 'WORKFLOW_5' && stepNum === 8) {
+        console.log(`[Keepnet] 🎯 WORKFLOW_5 Step 8 detected (stepNum=${stepNum}) - will start timer`)
+        // Timer'ı hemen burada başlat - her durumda çalışsın
+        this._forceStartWF5Step8Timer = true
       }
       
       // Hangi steps array'ini kullanacağız?
@@ -4230,13 +4403,15 @@ class KeepnetAssistant {
         if (element) {
           this.highlightElement(element, step.tooltip)
           
-          // IP seçim adımları için click listener EKLEME!
-          const isIPSelectionStep = step.name === 'step9_ip_input' || 
-                                     step.name === 'atplink_step8_ip_addresses' || 
-                                     step.name === 'atpattach_step8_ip_addresses'
+          // IP seçim adımları için click listener EKLEME! (sadece WORKFLOW_4)
+          const isIPSelectionStep = (this.workflowName === 'WORKFLOW_4') && (
+                                     step.name === 'step9_ip_input')
           
           // WORKFLOW 4 Step 9 için click listener YOK - sadece timer
           const isWorkflow4Step9 = this.workflowName === 'WORKFLOW_4' && stepNum === 9 && step.name === 'spambypass_step9_enter_ip'
+          const isWorkflow5Step9 = this.workflowName === 'WORKFLOW_5' && (stepNum === 9 || step.id === 9)
+          const isWorkflow5Step8 = this.workflowName === 'WORKFLOW_5' && (stepNum === 8 || step.id === 8) && step.name === 'atplink_step8_ip_addresses'
+          const isWorkflow4Step20 = this.workflowName === 'WORKFLOW_4' && (stepNum === 20 || step.id === 20)
           
           if (!isIPSelectionStep && !isWorkflow4Step9) {
             // Auto-click?
@@ -4258,7 +4433,10 @@ class KeepnetAssistant {
               !step.isSummary && 
               !step.isInfoCard && 
               !isIPSelectionStep &&
-              !isWorkflow4Step9) { // IP seçim adımları için otomatik geçiş YOK
+              !isWorkflow4Step9 &&
+              !isWorkflow5Step9 &&
+              !isWorkflow5Step8 &&
+              !isWorkflow4Step20) { // IP seçim adımları ve WF4 Step 20 için otomatik geçiş YOK
             console.log(`[Keepnet] ${this.workflowName} Step ${step.id}: Starting 7-second auto-advance timer`)
             autoAdvanceTimer = setTimeout(async () => {
               console.log(`[Keepnet] ${this.workflowName} Step ${step.id}: 7 seconds elapsed, auto-advancing to next step`)
@@ -4268,9 +4446,9 @@ class KeepnetAssistant {
               // Advance to next step
               await this.nextStep()
             }, 7000) // 7 seconds
-          } else if (isIPSelectionStep || isWorkflow4Step9) {
+          } else if (isIPSelectionStep || isWorkflow4Step9 || isWorkflow5Step8 || isWorkflow5Step9 || isWorkflow4Step20) {
             // IP seçim adımları için element bulunursa highlight et ama timer zaten başlatıldı
-            console.log(`[Keepnet] IP selection step - element found, highlighting - NO AUTO-ADVANCE`)
+            console.log(`[Keepnet] Special step - element found, highlighting - NO AUTO-ADVANCE`)
           }
         } else {
           console.warn("[Keepnet] Element not found:", i18n(step.title))
@@ -4279,7 +4457,6 @@ class KeepnetAssistant {
           if (step.name === 'safelinks_step4_safe_links' && step.licenseCheck) {
             console.log("[Keepnet] Safe Links not found - checking license requirement")
             this.panel.showError(`Safe Links Bulunamadı
-
 ${step.licenseCheck.message}
 
 ${step.licenseCheck.skipMessage}`)
@@ -4417,8 +4594,9 @@ ${step.licenseCheck.skipMessage}`)
       }
       
       // Workflow 4, Step 20 için 2 dakika timer
-      if (this.workflowName === 'WORKFLOW_4' && stepNum === 20 && step.name === 'spambypass_step24_enter_bypass_clutter') {
-        console.log(`[Keepnet] ✅ WORKFLOW_4 Step 20 - 2 DAKIKA TIMER BAŞLATIYORUM`)
+      // Hem stepNum === 20 hem de step.id === 20 kontrolü yap - her durumda çalışsın
+      if (this.workflowName === 'WORKFLOW_4' && (stepNum === 20 || step.id === 20) && (step.name === 'spambypass_step24_enter_bypass_clutter' || this._forceStartStep20Timer)) {
+        console.log(`[Keepnet] ✅ WORKFLOW_4 Step 20 - 2 DAKIKA TIMER BAŞLATIYORUM (stepNum=${stepNum}, step.id=${step.id}, step.name=${step.name})`)
         
         // Önceki timer varsa durdur (Step 20 için)
         if (this.step20TimerInterval) {
@@ -4441,29 +4619,54 @@ ${step.licenseCheck.skipMessage}`)
         
         // Sayaç güncelle
         setTimeout(() => {
-          const display = document.getElementById('keepnet-timer-display-step20')
+          const display = document.getElementById('keepnet-timer-display')
           if (display) display.textContent = '2:00'
         }, 100)
         
-        // Timer başlat
+        // Timer başlat - HER SANİYE GÜNCELLEME YAPILACAK
         const self = this
+        
+        // İlk güncelleme - hemen başla
+        const initialDisplay = document.getElementById('keepnet-timer-display')
+        if (initialDisplay) {
+          initialDisplay.textContent = '2:00'
+        }
+        
+        // Her saniye güncelleme yapan interval
         this.step20TimerInterval = setInterval(function() {
+          // Süreyi azalt
           self._workflow4Step20Seconds--
+          
+          // Zaman formatını hazırla
           const min = Math.floor(self._workflow4Step20Seconds / 60)
           const sec = self._workflow4Step20Seconds % 60
           const timeStr = `${min}:${sec.toString().padStart(2, '0')}`
           
-          // Sayaç DOM'unu güncelle
-          const display = document.getElementById('keepnet-timer-display-step20')
-          if (display) display.textContent = timeStr
+          // Sayaç DOM'unu KESİNLİKLE güncelle - her saniye
+          const display = document.getElementById('keepnet-timer-display')
+          if (display) {
+            display.textContent = timeStr
+            console.log(`[Keepnet] Step 20 Timer güncellendi: ${timeStr} (${self._workflow4Step20Seconds}s kaldı)`)
+          } else {
+            console.warn(`[Keepnet] Step 20 Timer DOM elementi bulunamadı!`)
+          }
           
-          // Bitti mi?
+          // Bitti mi? (0:00 veya altı)
           if (self._workflow4Step20Seconds <= 0) {
+            console.log(`[Keepnet] Step 20 Timer TAMAMLANDI - otomatik geçiş yapılıyor`)
+            
+            // Timer'ı durdur
             clearInterval(self.step20TimerInterval)
             self.step20TimerInterval = null
             self._workflow4Step20Seconds = 0
             
-            // Buton aktif
+            // DOM'a son güncelleme
+            const finalDisplay = document.getElementById('keepnet-timer-display')
+            if (finalDisplay) {
+              finalDisplay.textContent = '0:00'
+            }
+            
+            // Buton aktif et
             const btn = document.getElementById('keepnet-next-btn')
             if (btn) {
               btn.disabled = false
@@ -4471,8 +4674,8 @@ ${step.licenseCheck.skipMessage}`)
               btn.style.cursor = 'pointer'
             }
             
-            // Son mesaj ve geçiş
-            const timerDiv = document.getElementById('keepnet-timer-countdown-step20')
+            // Son mesaj göster
+            const timerDiv = document.getElementById('keepnet-ip-timer-countdown')
             if (timerDiv) {
               timerDiv.innerHTML = `
                 <div style="font-size: 14px; font-weight: 600; color: #10b981; margin-bottom: 8px;">
@@ -4483,17 +4686,23 @@ ${step.licenseCheck.skipMessage}`)
                 </div>
               `
             }
+            
+            // 1 saniye sonra otomatik geçiş
             setTimeout(() => {
+              console.log(`[Keepnet] Step 20 Timer - nextStep() çağrılıyor`)
               self.nextStep()
             }, 1000)
           }
-        }, 1000)
+        }, 1000) // Her 1 saniyede bir çalış
+        
+        // Flag'i temizle
+        this._forceStartStep20Timer = false
         
         console.log(`[Keepnet] Step 20 Timer başlatıldı - ID: ${this.step20TimerInterval}`)
       }
 
       // Workflow 6, Step 9 (id:8 IP adresleri) için 2 dakika timer
-      if (this.workflowName === 'WORKFLOW_6' && step.name === 'atpattach_step8_ip_addresses') {
+      if (this.workflowName === 'WORKFLOW_6' && step.id === 8 && step.name === 'atpattach_step8_ip_addresses') {
         console.log(`[Keepnet] ✅ WORKFLOW_6 Step 9 (id:8) - 2 DAKIKA TIMER BAŞLATIYORUM`)
         if (this.wf6Step9TimerInterval) { clearInterval(this.wf6Step9TimerInterval); this.wf6Step9TimerInterval = null }
         setTimeout(() => {
@@ -4501,18 +4710,18 @@ ${step.licenseCheck.skipMessage}`)
           if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed' }
         }, 100)
         this._workflow6Step9Seconds = 120
-        setTimeout(() => { const d = document.getElementById('keepnet-timer-display-wf6-9'); if (d) d.textContent = '2:00' }, 100)
+        setTimeout(() => { const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = '2:00' }, 100)
         const self = this
         this.wf6Step9TimerInterval = setInterval(function(){
           self._workflow6Step9Seconds--
           const m = Math.floor(self._workflow6Step9Seconds/60)
           const s = self._workflow6Step9Seconds%60
           const t = `${m}:${s.toString().padStart(2,'0')}`
-          const d = document.getElementById('keepnet-timer-display-wf6-9'); if (d) d.textContent = t
+          const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = t
           if (self._workflow6Step9Seconds<=0){
             clearInterval(self.wf6Step9TimerInterval); self.wf6Step9TimerInterval=null; self._workflow6Step9Seconds=0
             const btn = document.getElementById('keepnet-next-btn'); if (btn){ btn.disabled=false; btn.style.opacity='1'; btn.style.cursor='pointer'}
-            const box = document.getElementById('keepnet-timer-countdown-wf6-9'); if (box){ box.innerHTML = '<div style="font-size:14px;font-weight:600;color:#10b981;margin-bottom:8px;">✅ Süre Doldu</div><div style="font-size:16px;color:#E2E8F0;">Bir sonraki adıma geçiliyor...</div>' }
+            const box = document.getElementById('keepnet-ip-timer-countdown'); if (box){ box.innerHTML = '<div style="font-size:14px;font-weight:600;color:#10b981;margin-bottom:8px;">✅ Süre Doldu</div><div style=\"font-size:16px;color:#E2E8F0;\">Bir sonraki adıma geçiliyor...</div>' }
             setTimeout(()=>{ self.nextStep() },1000)
           }
         },1000)
@@ -4527,18 +4736,18 @@ ${step.licenseCheck.skipMessage}`)
           if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed' }
         }, 100)
         this._workflow6Step14Seconds = 120
-        setTimeout(() => { const d = document.getElementById('keepnet-timer-display-wf6-14'); if (d) d.textContent = '2:00' }, 100)
+        setTimeout(() => { const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = '2:00' }, 100)
         const self = this
         this.wf6Step14TimerInterval = setInterval(function(){
           self._workflow6Step14Seconds--
           const m = Math.floor(self._workflow6Step14Seconds/60)
           const s = self._workflow6Step14Seconds%60
           const t = `${m}:${s.toString().padStart(2,'0')}`
-          const d = document.getElementById('keepnet-timer-display-wf6-14'); if (d) d.textContent = t
+          const d = document.getElementById('keepnet-timer-display'); if (d) d.textContent = t
           if (self._workflow6Step14Seconds<=0){
             clearInterval(self.wf6Step14TimerInterval); self.wf6Step14TimerInterval=null; self._workflow6Step14Seconds=0
             const btn = document.getElementById('keepnet-next-btn'); if (btn){ btn.disabled=false; btn.style.opacity='1'; btn.style.cursor='pointer'}
-            const box = document.getElementById('keepnet-timer-countdown-wf6-14'); if (box){ box.innerHTML = '<div style="font-size:14px;font-weight:600;color:#10b981;margin-bottom:8px;">✅ Süre Doldu</div><div style="font-size:16px;color:#E2E8F0;">Bir sonraki adıma geçiliyor...</div>' }
+            const box = document.getElementById('keepnet-ip-timer-countdown'); if (box){ box.innerHTML = '<div style="font-size:14px;font-weight:600;color:#10b981;margin-bottom:8px;">✅ Süre Doldu</div><div style=\"font-size:16px;color:#E2E8F0;\">Bir sonraki adıma geçiliyor...</div>' }
             setTimeout(()=>{ self.nextStep() },1000)
           }
         },1000)
@@ -4547,9 +4756,7 @@ ${step.licenseCheck.skipMessage}`)
       // Diğer IP seçim adımları için timer (Workflow 5, 6) - AMA WORKFLOW_4 Step 9 İÇİN DEĞİL
       // Workflow 4 Step 9 için timer zaten yukarıda başlatıldı, burada başlatma!
       const isWorkflow4Step9Check = this.workflowName === 'WORKFLOW_4' && this.currentStep === 9 && step.id === 9 && step.name === 'spambypass_step9_enter_ip'
-      const isIPSelectionStep = !isWorkflow4Step9Check && (step.name === 'step9_ip_input' || 
-                                 step.name === 'atplink_step8_ip_addresses' || 
-                                 step.name === 'atpattach_step8_ip_addresses')
+      const isIPSelectionStep = !isWorkflow4Step9Check && (this.workflowName === 'WORKFLOW_4') && (step.name === 'step9_ip_input')
       
       // Workflow 4 Step 9 için timer başlatma - DEVRE DIŞI (zaten yukarıda başlatıldı)
       if (isWorkflow4Step9Check) {
@@ -4574,12 +4781,12 @@ ${step.licenseCheck.skipMessage}`)
         
         // İlk mesajı hemen göster
         this.panel.showInfo(
-          `⏳ IP adreslerini seçmeniz için 2:00 süre veriliyor\n\n` +
-          `Lütfen üç IP adresini de seçin:\n` +
+          `⏳ IP adreslerini eklemeniz için 2:00 süre veriliyor\n\n` +
+          `Lütfen üç IP adresini de ekleyin:\n` +
           `• ${requiredIPs[0]}\n` +
           `• ${requiredIPs[1]}\n` +
           `• ${requiredIPs[2]}\n\n` +
-          `Tüm IP'leri seçtikten sonra "Continue" butonuna basın.`
+          `Tüm IP'leri ekledikten sonra "Continue" butonuna basın.`
         )
         
         // Timer fonksiyonu - her saniye çalışacak
@@ -4606,7 +4813,7 @@ ${step.licenseCheck.skipMessage}`)
                     this.ipWaitInterval = null
                   }
                   this.panel.showSuccess(
-                    `✅ Tüm IP adresleri seçildi!\n\n` +
+                    `✅ Tüm IP adresleri eklendi!\n\n` +
                     `Lütfen "Continue" butonuna basarak devam edin.`
                   )
                 }
@@ -4622,12 +4829,12 @@ ${step.licenseCheck.skipMessage}`)
             }
             
             this.panel.showInfo(
-              `⏳ IP adreslerini seçmeniz için ${timeString} süre kaldı\n\n` +
-              `Lütfen üç IP adresini de seçin:\n` +
+              `⏳ IP adreslerini eklemeniz için ${timeString} süre kaldı\n\n` +
+              `Lütfen üç IP adresini de ekleyin:\n` +
               `• ${requiredIPs[0]}\n` +
               `• ${requiredIPs[1]}\n` +
               `• ${requiredIPs[2]}\n\n` +
-              `Tüm IP'leri seçtikten sonra "Continue" butonuna basın.`
+              `Tüm IP'leri ekledikten sonra "Continue" butonuna basın.`
             )
             
             // 2 dakika dolduysa timer'ı durdur ve bir sonraki adıma geç
@@ -4650,9 +4857,9 @@ ${step.licenseCheck.skipMessage}`)
                     await this.nextStep()
                   }, 2000)
                 } else {
-                  // IP'ler seçilmişse de otomatik geç
+                  // IP'ler eklenmişse de otomatik geç
                   this.panel.showSuccess(
-                    `✅ IP adresleri seçildi!\n\n` +
+                    `✅ IP adresleri eklendi!\n\n` +
                     `Bir sonraki adıma geçiliyor...`
                   )
                   setTimeout(async () => {
@@ -4701,7 +4908,6 @@ ${step.licenseCheck.skipMessage}`)
       this.panel?.showError(`Hata: ${error.message}`)
     }
   }
-  
   renderStepContent(step) {
     let html = `
       <div class="keepnet-step-content">
@@ -4997,10 +5203,10 @@ ${step.licenseCheck.skipMessage}`)
       `
     }
     
-    // Workflow 4, Step 20 için özel sayaç gösterimi
+    // Workflow 4, Step 20 için özel sayaç gösterimi - WF4/9 ile AYNI UI ID'leri
     if (this.workflowName === 'WORKFLOW_4' && step.id === 20 && step.name === 'spambypass_step24_enter_bypass_clutter') {
       html += `
-        <div id="keepnet-timer-countdown-step20" style="
+        <div id="keepnet-ip-timer-countdown" style="
           background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(93, 173, 226, 0.15));
           border: 2px solid #4a9eff;
           border-radius: 12px;
@@ -5011,7 +5217,7 @@ ${step.licenseCheck.skipMessage}`)
           <div style="font-size: 14px; font-weight: 600; color: #4a9eff; margin-bottom: 8px;">
             ⏳ Kalan Süre
           </div>
-          <div id="keepnet-timer-display-step20" style="
+          <div id="keepnet-timer-display" style="
             font-size: 32px;
             font-weight: 700;
             color: #4a9eff;
@@ -5026,10 +5232,10 @@ ${step.licenseCheck.skipMessage}`)
       `
     }
     
-    // Workflow 6, Step 9 (id:8 IP adresleri) için sayaç
-    if (this.workflowName === 'WORKFLOW_6' && step.id === 8 && step.name === 'atpattach_step8_ip_addresses') {
+    // Workflow 5, Step 8 (id:8 IP) için sayaç kutusu - WF4 ile AYNI UI ID'leri
+    if (this.workflowName === 'WORKFLOW_5' && step.id === 8 && step.name === 'atplink_step8_ip_addresses') {
       html += `
-        <div id="keepnet-timer-countdown-wf6-9" style="
+        <div id="keepnet-ip-timer-countdown" style="
           background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(93, 173, 226, 0.15));
           border: 2px solid #4a9eff;
           border-radius: 12px;
@@ -5040,7 +5246,7 @@ ${step.licenseCheck.skipMessage}`)
           <div style="font-size: 14px; font-weight: 600; color: #4a9eff; margin-bottom: 8px;">
             ⏳ Kalan Süre
           </div>
-          <div id="keepnet-timer-display-wf6-9" style="
+          <div id="keepnet-timer-display" style="
             font-size: 32px;
             font-weight: 700;
             color: #4a9eff;
@@ -5055,10 +5261,10 @@ ${step.licenseCheck.skipMessage}`)
       `
     }
 
-    // Workflow 6, Step 14 (id:14 Enter text) için sayaç
-    if (this.workflowName === 'WORKFLOW_6' && step.id === 14 && step.name === 'atpattach_step14_enter_text_first') {
+    // Workflow 5, Step 9 (id:9) için sayaç kutusu - WF4 ile AYNI UI ID'leri
+    if (this.workflowName === 'WORKFLOW_5' && step.id === 9 && step.name === 'spambypass_step10_do_following_dropdown') {
       html += `
-        <div id="keepnet-timer-countdown-wf6-14" style="
+        <div id="keepnet-ip-timer-countdown" style="
           background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(93, 173, 226, 0.15));
           border: 2px solid #4a9eff;
           border-radius: 12px;
@@ -5069,7 +5275,65 @@ ${step.licenseCheck.skipMessage}`)
           <div style="font-size: 14px; font-weight: 600; color: #4a9eff; margin-bottom: 8px;">
             ⏳ Kalan Süre
           </div>
-          <div id="keepnet-timer-display-wf6-14" style="
+          <div id="keepnet-timer-display" style="
+            font-size: 32px;
+            font-weight: 700;
+            color: #4a9eff;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+          ">2:00</div>
+          <div style="font-size: 12px; color: #E2E8F0; margin-top: 8px;">
+            Otomatik olarak bir sonraki adıma geçilecek
+          </div>
+        </div>
+      `
+    }
+    
+    // Workflow 6, Step 9 (id:8 IP adresleri) için sayaç - WF4 ile AYNI UI ID'leri
+    if (this.workflowName === 'WORKFLOW_6' && step.id === 8 && step.name === 'atpattach_step8_ip_addresses') {
+      html += `
+        <div id="keepnet-ip-timer-countdown" style="
+          background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(93, 173, 226, 0.15));
+          border: 2px solid #4a9eff;
+          border-radius: 12px;
+          padding: 16px;
+          margin-bottom: 16px;
+          text-align: center;
+        ">
+          <div style="font-size: 14px; font-weight: 600; color: #4a9eff; margin-bottom: 8px;">
+            ⏳ Kalan Süre
+          </div>
+          <div id="keepnet-timer-display" style="
+            font-size: 32px;
+            font-weight: 700;
+            color: #4a9eff;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(74, 158, 255, 0.5);
+          ">2:00</div>
+          <div style="font-size: 12px; color: #E2E8F0; margin-top: 8px;">
+            Otomatik olarak bir sonraki adıma geçilecek
+          </div>
+        </div>
+      `
+    }
+
+    // Workflow 6, Step 14 (id:14 Enter text) için sayaç - WF4 ile AYNI UI ID'leri
+    if (this.workflowName === 'WORKFLOW_6' && step.id === 14 && step.name === 'atpattach_step14_enter_text_first') {
+      html += `
+        <div id="keepnet-ip-timer-countdown" style="
+          background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(93, 173, 226, 0.15));
+          border: 2px solid #4a9eff;
+          border-radius: 12px;
+          padding: 16px;
+          margin-bottom: 16px;
+          text-align: center;
+        ">
+          <div style="font-size: 14px; font-weight: 600; color: #4a9eff; margin-bottom: 8px;">
+            ⏳ Kalan Süre
+          </div>
+          <div id="keepnet-timer-display" style="
             font-size: 32px;
             font-weight: 700;
             color: #4a9eff;
@@ -5312,7 +5576,6 @@ ${step.licenseCheck.skipMessage}`)
       console.log(`[Keepnet] Tooltip positioned at (${finalX}, ${finalY})`)
     }
   }
-  
   clearHighlight() {
     if (this.highlightedElement) {
       AnimationUtils.removeHighlight(this.highlightedElement)
@@ -5389,14 +5652,12 @@ ${step.licenseCheck.skipMessage}`)
     }
     
     // IP seçim adımları için özel kontrol - TÜM OTOMATIK GEÇİŞLERİ ENGELLE
-    const isIPSelectionStep = step.name === 'step9_ip_input' || 
-                               step.name === 'atplink_step8_ip_addresses' || 
-                               step.name === 'atpattach_step8_ip_addresses'
+    const isIPSelectionStep = (this.workflowName === 'WORKFLOW_4') && (step.name === 'step9_ip_input')
     
     // Workflow 4, Step 9 için özel kontrol - timer tamamlanana kadar hiçbir otomatik geçiş YOK
     const isWorkflow4Step9 = this.workflowName === 'WORKFLOW_4' && this.currentStep === 9 && step.name === 'spambypass_step9_enter_ip'
     
-    // IP seçim adımları için validation geçilse bile otomatik geçiş YOK - timer beklemeli
+    // Sadece WORKFLOW_4 için blokla; WF5/WF6'da bloklama yok
     if (isIPSelectionStep || isWorkflow4Step9) {
       console.log(`[Keepnet] IP selection step detected - BLOCKING all auto-advance until timer completes`)
       // Validation kontrolü yap ama otomatik geçiş yapma
@@ -5572,11 +5833,11 @@ ${step.licenseCheck.skipMessage}`)
       if (!isValid) {
         const requiredIPs = ['149.72.161.59', '149.72.42.201', '149.72.154.87']
         this.panel.showError(
-          `⚠️ Lütfen üç IP adresini de seçin:\n\n` +
+          `⚠️ Lütfen üç IP adresini de ekleyin:\n\n` +
           `• ${requiredIPs[0]}\n` +
           `• ${requiredIPs[1]}\n` +
           `• ${requiredIPs[2]}\n\n` +
-          `Tüm IP adreslerini seçtikten sonra "Continue" butonuna basarak devam edebilirsiniz.`
+          `Tüm IP adreslerini ekledikten sonra "Continue" butonuna basarak devam edebilirsiniz.`
         )
       }
     }
@@ -5814,20 +6075,6 @@ ${step.licenseCheck.skipMessage}`)
       clearInterval(this.validationInterval)
       this.validationInterval = null
     }
-    // Step 9 ve Step 20 timer'larını temizleme - bunlar ayrı interval'larda
-    if (this.step9TimerInterval) {
-      clearInterval(this.step9TimerInterval)
-      this.step9TimerInterval = null
-    }
-    if (this.step20TimerInterval) {
-      clearInterval(this.step20TimerInterval)
-      this.step20TimerInterval = null
-    }
-    // Eski ipWaitInterval'i de temizle (geriye dönük uyumluluk için)
-    if (this.ipWaitInterval) {
-      clearInterval(this.ipWaitInterval)
-      this.ipWaitInterval = null
-    }
   }
   
   setupAutoFillForIPs(step) {
@@ -5890,7 +6137,6 @@ ${step.licenseCheck.skipMessage}`)
       console.log(`[Keepnet] Screenshot saved: ${stepName}.png`)
     }
   }
-  
   async nextStep() {
     console.log("[Keepnet] Next step clicked")
     
@@ -5937,12 +6183,12 @@ ${step.licenseCheck.skipMessage}`)
     // Workflow 4, Step 20 için özel kontrol - timer tamamlanana kadar geçiş YOK
     if (this.workflowName === 'WORKFLOW_4' && this.currentStep === 20 && 
         currentStepConfig && currentStepConfig.name === 'spambypass_step24_enter_bypass_clutter') {
-      // Timer kontrolü - eğer timer hala çalışıyorsa geçişi engelle
-      if (this.step20TimerInterval) {
-        console.log(`[Keepnet] ⚠️⚠️⚠️ WORKFLOW_4 Step 20 - Timer BLOCKING next step`)
+      // Timer kontrolü - eğer timer hala çalışıyorsa veya süre bitmemişse geçişi engelle
+      if (this.step20TimerInterval || (this._workflow4Step20Seconds !== undefined && this._workflow4Step20Seconds > 0)) {
+        console.log(`[Keepnet] ⚠️⚠️⚠️ WORKFLOW_4 Step 20 - Timer BLOCKING next step (interval: ${!!this.step20TimerInterval}, seconds: ${this._workflow4Step20Seconds})`)
         
         // Timer'dan kalan süreyi göster
-        const timerDisplay = document.getElementById('keepnet-timer-display-step20')
+        const timerDisplay = document.getElementById('keepnet-timer-display')
         const timeText = timerDisplay ? timerDisplay.textContent.trim() : '2:00'
         
         this.panel.showError(
@@ -5954,6 +6200,40 @@ ${step.licenseCheck.skipMessage}`)
         return // Timer tamamlanana kadar geçiş yok
       } else {
         console.log(`[Keepnet] ✅ WORKFLOW_4 Step 20 - Timer completed, allowing next step`)
+      }
+    }
+    
+    // Workflow 5, Step 8 için özel kontrol - timer tamamlanana kadar geçiş YOK
+    if (this.workflowName === 'WORKFLOW_5' && this.currentStep === 8 && 
+        currentStepConfig && currentStepConfig.name === 'atplink_step8_ip_addresses') {
+      // Timer kontrolü - eğer timer hala çalışıyorsa geçişi engelle
+      if (this.wf5Step8TimerInterval) {
+        console.log(`[Keepnet] ⚠️⚠️⚠️ WORKFLOW_5 Step 8 - Timer BLOCKING next step`)
+        
+        // Timer'dan kalan süreyi göster
+        const timerDisplay = document.getElementById('keepnet-timer-display')
+        const timeText = timerDisplay ? timerDisplay.textContent.trim() : '2:00'
+        
+        this.panel.showError(
+          `⏰ LÜTFEN TIMER TAMAMLANANA KADAR BEKLEYİN!\n\n` +
+          `Kalan süre: ${timeText}\n\n` +
+          `Timer tamamlandığında otomatik olarak bir sonraki adıma geçilecektir.\n\n` +
+          `IP adreslerini girin: 149.72.161.59, 149.72.42.201, 149.72.154.87`
+        )
+        return // Timer tamamlanana kadar geçiş yok
+      } else {
+        console.log(`[Keepnet] ✅ WORKFLOW_5 Step 8 - Timer completed, allowing next step`)
+      }
+    }
+
+    // Workflow 5, Step 9 için özel kontrol - timer tamamlanana kadar geçiş YOK
+    if (this.workflowName === 'WORKFLOW_5' && this.currentStep === 9 && 
+        currentStepConfig && currentStepConfig.id === 9) {
+      if (this.wf5Step9TimerInterval || (this._workflow5Step9Seconds !== undefined && this._workflow5Step9Seconds > 0)) {
+        const timerDisplay = document.getElementById('keepnet-timer-display')
+        const timeText = timerDisplay ? timerDisplay.textContent.trim() : '2:00'
+        this.panel.showError(`⏰ LÜTFEN TIMER TAMAMLANANA KADAR BEKLEYİN!\n\nKalan süre: ${timeText}`)
+        return
       }
     }
 
@@ -5986,9 +6266,9 @@ ${step.licenseCheck.skipMessage}`)
         console.warn("[Keepnet] IP selection step not completed - blocking next step")
         const requiredIPs = ['149.72.161.59', '149.72.42.201', '149.72.154.87']
         this.panel.showError(
-          `Lütfen üç IP adresini de seçin:\n\n` +
+          `Lütfen üç IP adresini de ekleyin:\n\n` +
           `${requiredIPs.join('\n')}\n\n` +
-          `Tüm IP adreslerini seçtikten sonra devam edebilirsiniz.`
+          `Tüm IP adreslerini ekledikten sonra devam edebilirsiniz.`
         )
         return // Bir sonraki adıma geçme
       }
@@ -6442,7 +6722,6 @@ ${step.licenseCheck.skipMessage}`)
         AnimationUtils.staggerChildren(summaryItems[0].parentElement, 'fadeInUp', 80)
       }
     }, 100)
-    
     // Global fonksiyonları yeniden kaydet (emin olmak için)
     console.log("[Keepnet] Re-registering global functions for summary...")
     this.setupGlobalFunctions()
